@@ -9,6 +9,12 @@ function App() {
 
   const imagesPerLoad = 12
 
+  // Simple seeded random number generator
+  const seededRandom = (seed) => {
+    const x = Math.sin(seed) * 10000
+    return x - Math.floor(x)
+  }
+
   const loadImages = async () => {
     setLoading(true)
     
@@ -17,18 +23,28 @@ function App() {
     
     for (let i = 0; i < imagesPerLoad; i++) {
       const id = startId + i
-      const width = 300 + Math.floor(Math.random() * 100)
-      const height = 200 + Math.floor(Math.random() * 100)
-      const timestamp = Date.now() + Math.random() * 1000
-      const imageUrl = `https://picsum.photos/${width}/${height}?random=${Math.floor(timestamp)}`
+      const imageId = id + 1
+      
+      // Use seeded random for deterministic but varied image selection
+      const seed = imageId * 123.456 // Fixed seed multiplier for consistency
+      const randomImageId = Math.floor(seededRandom(seed) * 1000) + 1 // Picsum has ~1000 images
+      
+      // Vary dimensions slightly but deterministically
+      const widthSeed = imageId * 234.567
+      const heightSeed = imageId * 345.678
+      const width = 350 + Math.floor(seededRandom(widthSeed) * 100)
+      const height = 250 + Math.floor(seededRandom(heightSeed) * 100)
+      
+      const imageUrl = `https://picsum.photos/id/${randomImageId}/${width}/${height}`
       
       newImages.push({
-        id: `image-${id}-${Math.floor(timestamp)}`,
+        id: `image-${id}`,
         url: imageUrl,
         width,
         height,
-        alt: `Random image ${id + 1}`,
-        displayNumber: id + 1
+        alt: `Image ${imageId}`,
+        displayNumber: imageId,
+        picsumId: randomImageId
       })
     }
     
