@@ -4,6 +4,7 @@ import './App.css'
 function App() {
   const [images, setImages] = useState([])
   const [loading, setLoading] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
   const imageCountRef = useRef(0)
   const hasInitialized = useRef(false)
 
@@ -13,6 +14,29 @@ function App() {
   const seededRandom = (seed) => {
     const x = Math.sin(seed) * 10000
     return x - Math.floor(x)
+  }
+
+  // Generate deterministic tags based on image properties
+  const generateTags = (imageId, picsumId, width, height) => {
+    const allTags = ['nature', 'urban', 'architecture', 'landscape', 'portrait', 'abstract', 'vintage', 'modern', 'colorful', 'minimal', 'artistic', 'scenic', 'peaceful', 'vibrant', 'dramatic']
+    
+    const tags = []
+    const tagSeed1 = imageId * 456.789
+    const tagSeed2 = picsumId * 789.123
+    const tagSeed3 = (width + height) * 111.222
+    
+    // Generate 2-4 tags deterministically
+    const numTags = 2 + Math.floor(seededRandom(tagSeed1) * 3)
+    
+    for (let i = 0; i < numTags; i++) {
+      const tagIndex = Math.floor(seededRandom(tagSeed2 + i * 100) * allTags.length)
+      const tag = allTags[tagIndex]
+      if (!tags.includes(tag)) {
+        tags.push(tag)
+      }
+    }
+    
+    return tags
   }
 
   const loadImages = async () => {
@@ -36,6 +60,7 @@ function App() {
       const height = 250 + Math.floor(seededRandom(heightSeed) * 100)
       
       const imageUrl = `https://picsum.photos/id/${randomImageId}/${width}/${height}`
+      const tags = generateTags(imageId, randomImageId, width, height)
       
       newImages.push({
         id: `image-${id}`,
@@ -44,7 +69,8 @@ function App() {
         height,
         alt: `Image ${imageId}`,
         displayNumber: imageId,
-        picsumId: randomImageId
+        picsumId: randomImageId,
+        tags
       })
     }
     
@@ -57,6 +83,12 @@ function App() {
     loadImages()
   }
 
+  // Filter images based on search term (searches tags)
+  const filteredImages = images.filter(image => 
+    searchTerm === '' || 
+    image.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
+  )
+
   useEffect(() => {
     if (!hasInitialized.current) {
       hasInitialized.current = true
@@ -67,13 +99,26 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>Image Gallery</h1>
-        <p>A beautiful grid of random images</p>
+        <div className="header-content">
+          <div className="header-text">
+            <h1>Image Gallery</h1>
+            <p>A beautiful grid of random images</p>
+          </div>
+          <div className="search-container">
+            <input
+              type="text"
+              placeholder="Search by tags..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="search-input"
+            />
+          </div>
+        </div>
       </header>
       
       <main className="main">
         <div className="image-grid">
-          {images.map((image) => (
+          {filteredImages.map((image) => (
             <div key={image.id} className="image-item">
               <img 
                 src={image.url} 
@@ -83,6 +128,11 @@ function App() {
               <div className="image-info">
                 <h3>Image #{image.displayNumber}</h3>
                 <p>Dimensions: {image.width} × {image.height}px</p>
+                <div className="tags">
+                  {image.tags.map((tag, index) => (
+                    <span key={index} className="tag">{tag}</span>
+                  ))}
+                </div>
               </div>
             </div>
           ))}
